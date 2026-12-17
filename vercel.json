@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/post.php", "destination": "/api/post" },
+    { "source": "/1994nest/actions.php", "destination": "/api/actions" }
+  ]
+}
