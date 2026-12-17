@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1994nest // Panel Vercel</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background-color: #05050a;
+      background-image:
+        radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+        radial-gradient(circle at 20% 0%, rgba(99,102,241,0.18) 0%, transparent 45%);
+      background-size: 24px 24px, 100% 100%;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .title { font-size: 20px; font-weight: 700; color: #a5b4fc; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .card {
+      background: linear-gradient(180deg, rgba(18,18,32,0.85), rgba(12,12,22,0.92));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .card-label { font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
+    .card-val { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .panel {
+      background: rgba(12,12,22,0.92);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { background: rgba(255,255,255,0.03); color: #a5b4fc; font-weight: 600; }
+    tr:hover { background: rgba(99,102,241,0.06); }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .online { background: rgba(16,185,129,0.15); color: #34d399; }
+    .offline { background: rgba(148,163,184,0.15); color: #94a3b8; }
+    button {
+      background: rgba(99,102,241,0.2);
+      color: #c7d2fe;
+      border: 1px solid rgba(99,102,241,0.35);
+      border-radius: 8px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-size: 12px;
+      margin-right: 4px;
+    }
+    button:hover { background: rgba(99,102,241,0.35); }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">1994nest // Panel Vercel</div>
+    <button onclick="loadClients()">Actualizar</button>
+  </div>
+  <div class="grid">
+    <div class="card"><div class="card-label">Total Sesiones</div><div class="card-val" id="total">0</div></div>
+    <div class="card"><div class="card-label">En Línea</div><div class="card-val" id="online">0</div></div>
+  </div>
+  <div class="panel">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>IP</th><th>Estado</th><th>Presencia</th><th>Acciones</th></tr>
+      </thead>
+      <tbody id="tbody"><tr><td colspan="5">Cargando...</td></tr></tbody>
+    </table>
+  </div>
+  <script>
+    async function loadClients() {
+      const res = await fetch('/api/actions');
+      const data = await res.json();
+      const clients = data.clients || [];
+      document.getElementById('total').textContent = clients.length;
+      document.getElementById('online').textContent = clients.filter(c => c.is_online).length;
+      const tbody = document.getElementById('tbody');
+      if (!clients.length) {
+        tbody.innerHTML = '<tr><td colspan="5">Sin sesiones registradas</td></tr>';
+        return;
+      }
+      tbody.innerHTML = clients.map(c => `
+        <tr>
+          <td>${c.id}</td>
+          <td>${c.ip || '-'}</td>
+          <td>${c.status || 'WAITING'}</td>
+          <td><span class="badge ${c.is_online ? 'online' : 'offline'}">${c.is_online ? 'En Línea' : 'Desconectado'}</span></td>
+          <td>
+            <button onclick="act('${c.id}','set_status','TOKEN')">Token</button>
+            <button onclick="act('${c.id}','set_status','FINISH')">Finalizar</button>
+            <button onclick="act('${c.id}','delete')">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+    async function act(id, action, status = '') {
+      await fetch('/api/actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, action, status })
+      });
+      loadClients();
+    }
+    loadClients();
+    setInterval(loadClients, 3000);
+  </script>
+</body>
+</html>
